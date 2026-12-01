@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pencarian CSV · Nobu TRX Converter</title>
+  <style>
+    :root { color-scheme: light dark; --bg: light-dark(#f6f7f9, #111418); --surface: light-dark(#fff, #1b2027); --text: light-dark(#1b1f24, #e6e9ee); --muted: light-dark(#5b6470, #9aa4b1); --border: light-dark(#d5dae1, #333b46); --accent: light-dark(#0b5cd5, #6aa8ff); --error: light-dark(#b3261e, #ff8a80); font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem 1rem; }
+    main { max-width: 52rem; margin: auto; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.1rem; margin: 0; }
+    a { color: var(--accent); }
+    p { line-height: 1.5; }
+    .card { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); margin-block: 1rem; }
+    .field { display: grid; gap: .4rem; min-width: 0; }
+    label { font-weight: 600; }
+    input, select, button, textarea { font: inherit; padding: .65rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--bg); color: var(--text); min-width: 0; }
+    input, select, textarea { width: 100%; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .hint { color: var(--muted); font-size: .875rem; }
+    .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+    progress { width: 100%; accent-color: var(--accent); }
+    #status[data-error] { color: var(--error); }
+    textarea { font: .875rem/1.5 ui-monospace, monospace; min-height: 30rem; resize: vertical; white-space: pre; }
+    #result-list { display: grid; gap: 1.5rem; }
+    .card { grid-template-columns: minmax(0, 1fr); }
+    #status { overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+  </style>
+  <script src="csv-worker.js" defer></script>
+  <script src="csv-search.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Menu utama"><a href="index.html">← Konverter UUID / Nobu code</a></nav>
+    <h1>Pencarian transaksi CSV → JSON</h1>
+    <p>File diproses lokal; tidak dikirim ke server. File besar (termasuk 100 MB) dibaca bertahap di Web Worker. Setiap pencarian membaca ulang file agar penggunaan memori tetap terbatas.</p>
+    <section class="card" aria-label="File transaksi">
+      <div class="field">
+        <label for="csv-file">File CSV transaksi</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" aria-describedby="file-hint">
+        <span class="hint" id="file-hint">CSV UTF-8, pemisah koma, header sama seperti ekspor transaksi. Urutan kolom boleh berbeda. Maksimum 1.048.576 karakter per record. Ganti file untuk memulai ulang.</span>
+      </div>
+      <progress id="progress" max="100" value="0" aria-label="Progres pembacaan CSV" hidden></progress>
+      <p id="status" role="status">Belum ada file dipilih.</p>
+      <button id="cancel" type="button" hidden>Batalkan pembacaan</button>
+    </section>
+    <form id="search-form" class="card">
+      <div class="field">
+        <label for="search-column">Cari berdasarkan kolom</label>
+        <select id="search-column" name="column">
+          <option>No. Referensi Pengambilan</option>
+          <option>Kode Transaksi</option>
+          <option>Merchant Transaction Number</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-value">Nilai yang dicari</label>
+        <input id="search-value" name="query" required autocomplete="off" spellcheck="false" aria-describedby="search-hint">
+        <span class="hint" id="search-hint">Cocok persis, peka huruf besar/kecil. Spasi di awal/akhir nilai pencarian dan referensi CSV diabaikan. Semua hasil duplikat tersedia, 10 per halaman.</span>
+      </div>
+      <div class="field">
+        <label for="payment-date">paymentDate untuk hasil JSON</label>
+        <input id="payment-date" name="paymentDate" type="datetime-local" step="1" value="2026-11-30T22:33:42" required aria-describedby="date-hint">
+        <span class="hint" id="date-hint">Nilai tetap untuk semua hasil, sesuai template terakhir. Bukan kolom Tanggal CSV. Format keluaran: YYYY-MM-DD HH:mm:ss, tanpa konversi zona waktu.</span>
+      </div>
+      <button id="search-button" type="submit" disabled>Cari transaksi</button>
+    </form>
+    <section id="results" class="card" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">Hasil pencarian</h2>
+      <p id="result-summary" role="status"></p>
+      <div id="result-list"></div>
+      <div class="row">
+        <button id="previous" type="button">Sebelumnya</button>
+        <button id="next" type="button">Berikutnya</button>
+      </div>
+    </section>
+    <p class="hint">Mapping berdasarkan nama header. Nominal, ID, referensi, dan nama disimpan sebagai string tanpa menghapus nol depan atau mengubah spasi sumber. Tidak ada pengiriman callback.</p>
+  </main>
+</body>
+</html>
