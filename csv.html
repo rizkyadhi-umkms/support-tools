@@ -33,16 +33,20 @@
     #result-list { display: grid; gap: 1.5rem; }
     .card { grid-template-columns: minmax(0, 1fr); }
     #status { overflow-wrap: anywhere; }
+    #callback-summary { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: .875rem/1.6 ui-monospace, monospace; }
+    #callback-status { overflow-wrap: anywhere; }
+    #callback-confirm { width: auto; }
     [hidden] { display: none !important; }
   </style>
   <script src="csv-worker.js" defer></script>
   <script src="csv-search.js" defer></script>
+  <script type="module" src="csv-callback.js"></script>
 </head>
 <body>
   <main>
     <nav aria-label="Menu utama"><a href="index.html">← Konverter UUID / Nobu code</a></nav>
     <h1>Pencarian transaksi CSV → JSON</h1>
-    <p>File diproses lokal; tidak dikirim ke server. File besar (termasuk 100 MB) dibaca bertahap di Web Worker. Setiap pencarian membaca ulang file agar penggunaan memori tetap terbatas.</p>
+    <p>CSV dibaca lokal di browser. Pencarian tidak mengirim data ke server. Panel callback dapat mengirim JSON setiap transaksi langsung dari browser ke endpoint UMKMS setelah Start ditekan.</p>
     <section class="card" aria-label="File transaksi">
       <div class="field">
         <label for="csv-file">File CSV transaksi</label>
@@ -86,7 +90,37 @@
         <button id="next" type="button">Berikutnya</button>
       </div>
     </section>
-    <p class="hint">Mapping berdasarkan nama header. Nominal, ID, referensi, dan nama disimpan sebagai string tanpa menghapus nol depan atau mengubah spasi sumber. Tidak ada pengiriman callback.</p>
+    <section class="card" aria-labelledby="callback-title">
+      <h2 id="callback-title">Kirim callback seluruh CSV</h2>
+      <p class="hint">POST https://ext.umkms.com/nobu/callback/payment-in · x-partner-id: 5e9b0de6328fc22463c0c38f7b58063c. Semua baris data dikirim, termasuk duplikat; header tidak dihitung. HTTP 2xx = berhasil. Satu request per baris, tanpa retry.</p>
+      <div class="field">
+        <label for="callback-date-column">Kolom tanggal untuk urutan terbaru dahulu</label>
+        <select id="callback-date-column" disabled required></select>
+      </div>
+      <div class="field">
+        <label for="callback-date-format">Format tanggal CSV</label>
+        <select id="callback-date-format">
+          <option value="iso">YYYY-MM-DD atau YYYY-MM-DD HH:mm:ss</option>
+          <option value="dmy">DD/MM/YYYY atau DD/MM/YYYY HH:mm:ss</option>
+        </select>
+        <span class="hint">Jam opsional (HH:mm atau HH:mm:ss). Tanggal kosong/tidak valid membatalkan persiapan sebelum ada request. Tanggal sama mengikuti urutan baris CSV. paymentDate tetap memakai input di atas.</span>
+      </div>
+      <label><input id="callback-confirm" type="checkbox"> Saya memahami Start mengirim callback transaksi nyata untuk seluruh CSV, termasuk duplikat.</label>
+      <div class="row">
+        <button id="callback-start" type="button" disabled>Start</button>
+        <button id="callback-pause" type="button" disabled>Pause</button>
+        <button id="callback-stop" type="button" disabled>Stop</button>
+      </div>
+      <p id="callback-status" role="status">Pilih CSV lalu tentukan kolom tanggal.</p>
+      <progress id="callback-progress" max="1" value="0" aria-label="Progres callback"></progress>
+      <pre id="callback-summary" aria-label="Ringkasan callback">Total Data: 0</pre>
+      <div class="row">
+        <button id="callback-log" type="button" disabled>Unduh log JSON</button>
+        <button id="callback-failed" type="button" disabled>Unduh CSV gagal</button>
+      </div>
+      <p class="hint">Pause dan Stop menunggu request berjalan selesai; tidak membatalkan callback yang sudah terkirim. Timeout 30 detik/network error dicatat sebagai hasil tidak pasti, tanpa retry. Jangan tutup/refresh tab saat berjalan. Durasi termasuk jeda. Antrean dan log sementara disimpan di browser (IndexedDB); unduh log sebelum mengganti file atau meninggalkan halaman. CSV gagal memuat data asli; buka sebagai teks agar nilai tidak dieksekusi sebagai formula spreadsheet.</p>
+    </section>
+    <p class="hint">Mapping berdasarkan nama header. Nominal, ID, referensi, dan nama disimpan sebagai string tanpa menghapus nol depan atau mengubah spasi sumber.</p>
   </main>
 </body>
 </html>

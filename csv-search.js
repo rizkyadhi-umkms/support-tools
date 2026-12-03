@@ -108,6 +108,7 @@
           ready = true;
           stop();
           message(`${selectedFile.name} · ${data.rows.toLocaleString('id-ID')} record. ${request.mode === 'validate' ? 'Siap dicari.' : 'Pencarian selesai.'}`);
+          if (request.mode === 'validate') document.dispatchEvent(new CustomEvent('csv-ready', { detail: { file: selectedFile, rows: data.rows, headers: data.headers } }));
           if (request.mode === 'search') render(data);
         }
       };
