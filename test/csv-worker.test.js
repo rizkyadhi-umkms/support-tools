@@ -113,10 +113,22 @@ test('batch sorts newest first, keeps stable original records and every duplicat
   assert.deepEqual(outcome, { record: 2, status: 200 });
 });
 
+test('Nobu export DD-MM-YYYY dates sort by calendar date and time, not text', async (t) => {
+  const instance = worker(t);
+  const dates = ['03-12-2026 17:00:08', '30-11-2026 23:59:59', '03-12-2026 17:00:12', '03-12-2026 17:00:10', '03-12-2026 17:00:08'];
+  const result = await instance.batch(dates.map((date) => dataRow(date)), { dateFormat: 'dmy-dash' });
+  assert.equal(result[0].type, 'batch-ready');
+  const records = [];
+  for (const date of dates) records.push((await instance.next()).item.record);
+  assert.deepEqual(records, [3, 4, 1, 5, 2]);
+  assert.deepEqual(await instance.next(), { type: 'batch-end' });
+});
+
 test('strict calendar dates accept leap years, date-only, minutes and seconds', async (t) => {
   for (const [dateFormat, dates] of [
     ['iso', ['2000-02-29', '2024-02-29T23:59:59', '2024-02-29 00:00:00', '0001-01-01', '2024-02-29T12:30', '2024-02-29 00:00']],
     ['dmy', ['29/02/2000', '29/02/2024T23:59:59', '29/02/2024 00:00:00', '01/01/0001', '29/02/2024T12:30', '29/02/2024 00:00']],
+    ['dmy-dash', ['29-02-2000', '29-02-2024T23:59:59', '29-02-2024 00:00:00', '01-01-0001', '29-02-2024T12:30', '29-02-2024 00:00']],
   ]) {
     await t.test(dateFormat, async (t) => {
       const instance = worker(t);
@@ -147,12 +159,16 @@ test('invalid calendar and time values reject the complete file before exposing 
       '29/02/2024 12:', '29/02/2024T12:30:00Z', '1/02/2024', '2024-02-29', '29/02/2024\n',
       '29/02/2024T', '29/02/2024T12', '29/02/2024T:30', '29/02/2024T12:3',
       '29/02/2024T1:30', '29/02/2024T12:30:', '29/02/2024T12:30:0', '29/02/2024T12:60', '29/02/2024T24:00'],
+    'dmy-dash': ['29-02-2023', '29-02-1900', '31-04-2024', '00-01-2024', '01-13-2024',
+      '01-01-0000', '29-02-2024 24:00:00', '29-02-2024T23:60:00', '29-02-2024T23:59:60',
+      '29-02-2024 12:', '29-02-2024T12:30:00Z', '1-02-2024', '2024-02-29', '29/02/2024',
+      '29-02-2024T12:30:', '29-02-2024T12:60', '29-02-2024T24:00', '29-02-2024\n', ''],
   };
   for (const [dateFormat, dates] of Object.entries(invalid)) {
     for (const date of dates) {
       await t.test(`${dateFormat}: ${JSON.stringify(date)}`, async (t) => {
         const instance = worker(t);
-        const valid = dateFormat === 'iso' ? '2024-02-29' : '29/02/2024';
+        const valid = { iso: '2024-02-29', dmy: '29/02/2024', 'dmy-dash': '29-02-2024' }[dateFormat];
         const result = await instance.batch([dataRow(valid), dataRow(date)], { dateFormat });
         assert.equal(result.length, 1);
         assert.equal(result[0].type, 'error');

@@ -9,6 +9,7 @@ function nobuCsvWorker() {
   const datePatterns = {
     iso: /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/,
     dmy: /^(\d{2})\/(\d{2})\/(\d{4})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/,
+    'dmy-dash': /^(\d{2})-(\d{2})-(\d{4})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/,
   };
 
   function dateSortTime(value, format, record) {
@@ -118,7 +119,7 @@ function nobuCsvWorker() {
       }
       if (!['validate', 'search', 'batch'].includes(mode)) throw new Error('Operasi tidak valid.');
       if (mode === 'batch') {
-        if (!dateColumn || !['iso', 'dmy'].includes(dateFormat) || !databaseName) throw new Error('Pengaturan batch tidak valid.');
+        if (!dateColumn || !Object.hasOwn(datePatterns, dateFormat) || !databaseName) throw new Error('Pengaturan batch tidak valid.');
         batchReady = false;
         lastKey = undefined;
         database = await openDatabase(databaseName);
