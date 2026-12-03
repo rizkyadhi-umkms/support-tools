@@ -143,6 +143,17 @@
     stop();
     message('Parameter berubah. Klik Cari transaksi untuk hasil baru.');
   }
+
+  function setCurrentDate() {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    date.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+  setCurrentDate();
+  element('payment-date-now').addEventListener('click', () => {
+    setCurrentDate();
+    resetSearch();
+  });
   column.addEventListener('change', resetSearch);
   query.addEventListener('input', resetSearch);
   date.addEventListener('input', resetSearch);
