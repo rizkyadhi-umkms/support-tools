@@ -17,6 +17,8 @@
       <a class="nav-link" href="converter.html">UUID / Nobu Converter</a>
       <p class="nav-group">Pay In</p>
       <a class="nav-link" href="csv.html">Transaksi CSV</a>
+      <p class="nav-group">Payout</p>
+      <a class="nav-link" href="payout.html">Nobu Inquiry Status</a>
     </nav>
     <p class="sidebar-note">Akses terbatas untuk tim support.</p>
   </aside>
@@ -26,7 +28,7 @@
       <header class="page-header">
         <p class="eyebrow">Workspace support</p>
         <h1>Semua tools</h1>
-        <p class="lead">Pilih tools untuk konversi referensi transaksi atau pemrosesan Pay In. Semua tools tersedia melalui menu navigasi.</p>
+        <p class="lead">Pilih tools untuk konversi referensi transaksi, pemrosesan Pay In, atau inquiry Payout. Semua tools tersedia melalui menu navigasi.</p>
       </header>
       <section class="catalog-section" aria-labelledby="general-title">
         <div class="section-heading"><h2 id="general-title">Umum</h2><span>1 tool</span></div>
@@ -50,7 +52,18 @@
           </a>
         </div>
       </section>
-      <p class="note">Konversi dan pencarian diproses lokal. Pengiriman data ke endpoint pembayaran hanya dilakukan melalui kontrol callback pada tools Pay In.</p>
+      <section class="catalog-section" aria-labelledby="payout-title">
+        <div class="section-heading"><h2 id="payout-title">Payout</h2><span>1 tool</span></div>
+        <div class="tool-grid">
+          <a class="tool-card" href="payout.html">
+            <span class="tool-category">Transaksi keluar</span>
+            <h3>Nobu Inquiry Status</h3>
+            <p>Periksa status transaksi menggunakan UUID, susun JSON callback, dan kirim callback manual dengan konfirmasi.</p>
+            <span class="tool-action">Buka inquiry Payout →</span>
+          </a>
+        </div>
+      </section>
+      <p class="note">Konversi dan pencarian diproses lokal. Request inquiry serta callback pembayaran hanya dikirim saat tombol terkait ditekan.</p>
     </main>
   </div>
 </body>

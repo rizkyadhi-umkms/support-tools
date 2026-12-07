@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Nobu Inquiry Status · Support Tools</title>
+  <link rel="stylesheet" href="support.css">
+  <style>
+    .payload-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .8125rem/1.5 ui-monospace, monospace; margin: 0; max-block-size: 32rem; overflow: auto; }
+    .request-url { overflow-wrap: anywhere; }
+    .warning { border-inline-start: 3px solid var(--error); padding-inline-start: .75rem; }
+    #payout-status[data-error] { color: var(--error); }
+    dialog { inline-size: min(42rem, calc(100% - 2rem)); max-block-size: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--text); background: var(--surface); }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
+    dialog h1 { font-size: 1.25rem; }
+    dialog pre { margin-block: 1rem; }
+  </style>
+  <script type="module" src="payout.js"></script>
+</head>
+<body class="app-shell">
+  <a class="skip-link" href="#main-content">Lewati navigasi</a>
+  <aside class="sidebar">
+    <a class="brand" href="index.html">Support Tools<span>Internal support</span></a>
+    <nav aria-label="Navigasi tools">
+      <a class="nav-link" href="index.html">Semua tools</a>
+      <p class="nav-group">Umum</p>
+      <a class="nav-link" href="converter.html">UUID / Nobu Converter</a>
+      <p class="nav-group">Pay In</p>
+      <a class="nav-link" href="csv.html">Transaksi CSV</a>
+      <p class="nav-group">Payout</p>
+      <a class="nav-link" href="payout.html" aria-current="page">Nobu Inquiry Status</a>
+    </nav>
+    <p class="sidebar-note">Akses terbatas untuk tim support.</p>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span>Support Tools</span><span>Payout</span></header>
+    <main id="main-content" tabindex="-1">
+      <header class="page-header">
+        <p class="eyebrow">Payout</p>
+        <h1>Nobu Inquiry Status</h1>
+        <p class="lead">Periksa status melalui UUID transaksi, lalu susun callback manual. Semua request dikirim langsung dari browser, bukan server tools. Tidak ada request otomatis atau retry.</p>
+      </header>
+      <form id="inquiry-form" class="card" aria-labelledby="inquiry-title">
+        <h2 id="inquiry-title">1. Inquiry transaksi</h2>
+        <div class="field">
+          <label for="inquiry-base">Endpoint dasar inquiry</label>
+          <input id="inquiry-base" type="url" value="http://35.240.247.180:6666/nobu/inquiry-status" required autocomplete="off" spellcheck="false" aria-describedby="endpoint-hint">
+          <span id="endpoint-hint" class="hint">Gunakan endpoint tepercaya. Dari Vercel HTTPS, inquiry juga harus HTTPS dengan sertifikat valid dan CORS untuk GET serta X-Partner-Id. Endpoint HTTP awal tidak dapat dipanggil dari halaman HTTPS.</span>
+        </div>
+        <div class="field">
+          <label for="transaction-uuid">UUID transaksi</label>
+          <input id="transaction-uuid" required autocomplete="off" spellcheck="false" placeholder="21c9084c-5d37-4bc5-8697-9c2a5e4e3eae" aria-describedby="uuid-hint">
+          <span id="uuid-hint" class="hint">Tanda hubung dihapus pada path request; UUID juga menjadi originalPartnerReferenceNo callback.</span>
+        </div>
+        <p class="hint request-url">GET <code id="inquiry-url">Isi UUID untuk melihat URL request.</code></p>
+        <p class="hint">X-Partner-Id: 5e9b0de6328fc22463c0c38f7b58063c</p>
+        <button id="inquiry-send" type="submit">Request inquiry</button>
+      </form>
+      <p id="payout-status" role="status">Belum ada request.</p>
+      <section class="card" aria-labelledby="inquiry-response-title">
+        <h2 id="inquiry-response-title">Respons inquiry</h2>
+        <pre id="inquiry-response">Belum ada respons.</pre>
+      </section>
+      <form id="payload-form" class="card" aria-labelledby="payload-title">
+        <h2 id="payload-title">2. Generate JSON callback</h2>
+        <p class="hint">Field tersedia dari data.network_data akan terisi setelah inquiry. Field kosong wajib dilengkapi manual. Respons Pending tetap Pending; jangan mengubah menjadi Success tanpa verifikasi. Nominal dan nomor referensi dipertahankan sebagai string.</p>
+        <div class="payload-fields">
+          <div class="field"><label for="responseCode">responseCode</label><input id="responseCode" name="responseCode" required autocomplete="off"></div>
+          <div class="field"><label for="responseMessage">responseMessage</label><input id="responseMessage" name="responseMessage" required autocomplete="off"></div>
+          <div class="field"><label for="originalPartnerReferenceNo">originalPartnerReferenceNo</label><input id="originalPartnerReferenceNo" name="originalPartnerReferenceNo" required autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="serviceCode">serviceCode</label><input id="serviceCode" name="serviceCode" value="36" required></div>
+          <div class="field"><label for="currency">amount.currency</label><input id="currency" name="currency" value="IDR" required></div>
+          <div class="field"><label for="value">amount.value</label><input id="value" name="value" inputmode="decimal" placeholder="10001.00" required></div>
+          <div class="field"><label for="beneficiaryAccountNo">beneficiaryAccountNo</label><input id="beneficiaryAccountNo" name="beneficiaryAccountNo" placeholder="90*0" required autocomplete="off"></div>
+          <div class="field"><label for="beneficiaryBankCode">beneficiaryBankCode</label><input id="beneficiaryBankCode" name="beneficiaryBankCode" value="NOU" required></div>
+          <div class="field"><label for="sourceAccountNo">sourceAccountNo</label><input id="sourceAccountNo" name="sourceAccountNo" value="10*6" required autocomplete="off"></div>
+          <div class="field"><label for="latestTransactionStatus">latestTransactionStatus</label><input id="latestTransactionStatus" name="latestTransactionStatus" placeholder="00" required></div>
+          <div class="field"><label for="transactionStatusDesc">transactionStatusDesc</label><input id="transactionStatusDesc" name="transactionStatusDesc" placeholder="Success" required></div>
+          <div class="field"><label for="referenceNumber">referenceNumber</label><input id="referenceNumber" name="referenceNumber" required autocomplete="off"></div>
+          <div class="field"><label for="beneficiaryAccountName">additionalInfo.beneficiaryAccountName</label><input id="beneficiaryAccountName" name="beneficiaryAccountName" required autocomplete="off"></div>
+          <div class="field"><label for="referenceNo">additionalInfo.referenceNo</label><input id="referenceNo" name="referenceNo" required autocomplete="off"></div>
+        </div>
+        <button id="payload-generate" type="submit">Generate JSON</button>
+      </form>
+      <section class="card" aria-labelledby="callback-title">
+        <h2 id="callback-title">3. Callback manual Payout</h2>
+        <p class="hint request-url">POST https://ext.umkms.com/nobu/callback/payment-out<br>X-Partner-Id: 80ae49508d9e4393a2adc2d29d1eaa09 · Content-Type: application/json</p>
+        <pre id="payload-preview">Lengkapi field lalu Generate JSON.</pre>
+        <div class="row"><button id="payload-copy" type="button" disabled>Copy JSON</button><button id="callback-send" type="button" disabled>Kirim callback manual</button></div>
+        <p class="hint warning">Callback mengubah status transaksi nyata. Timeout/network error tidak membuktikan callback gagal; periksa status sebelum mengirim ulang. Tidak ada retry otomatis.</p>
+        <h2 id="callback-response-title">Respons callback</h2>
+        <pre id="callback-response" aria-labelledby="callback-response-title">Belum ada respons.</pre>
+      </section>
+    </main>
+  </div>
+  <dialog id="callback-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-warning">
+    <h1 id="confirm-title">Kirim callback Payout ini?</h1>
+    <p id="confirm-warning" class="warning">Ini request ke sistem pembayaran nyata. Pastikan UUID, nominal, rekening, referensi bank, dan status sudah diverifikasi. Tindakan ini tidak dapat ditarik kembali dari tools.</p>
+    <p class="hint">Payload yang akan dikirim:</p>
+    <pre id="confirm-payload"></pre>
+    <form method="dialog" class="row"><button value="cancel" autofocus>Batal</button><button id="callback-confirm-send" value="send">Ya, kirim callback</button></form>
+  </dialog>
+</body>
+</html>

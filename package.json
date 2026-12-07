@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check middleware.js && node --check csv-search.js && node --check csv-worker.js && node --check csv-callback.js && node --check csv-callback-runner.js",
+    "check": "node --check middleware.js && node --check csv-search.js && node --check csv-worker.js && node --check csv-callback.js && node --check csv-callback-runner.js && node --check payout.js && node --check payout-core.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
