@@ -4,7 +4,11 @@ const element = (id) => document.getElementById(id);
 const inquiryForm = element('inquiry-form');
 const payloadForm = element('payload-form');
 const uuid = element('transaction-uuid');
-const base = element('inquiry-base');
+const INQUIRY_BASE = 'http://35.240.247.180:6666/nobu/inquiry-status';
+const INQUIRY_PARTNER_ID = '5e9b0de6328fc22463c0c38f7b58063c';
+const curlButton = element('inquiry-copy-curl');
+const curlFallback = element('inquiry-curl-fallback');
+const curlText = element('inquiry-curl-text');
 const status = element('payout-status');
 const dialog = element('callback-confirm');
 const callbackButton = element('callback-send');
@@ -21,8 +25,9 @@ function message(text, error = false) {
 }
 
 function controls() {
-  for (const input of [uuid, base, ...fields]) input.disabled = busy;
+  for (const input of [uuid, ...fields]) input.disabled = busy;
   element('inquiry-send').disabled = busy;
+  curlButton.disabled = busy;
   element('payload-generate').disabled = busy;
   callbackButton.disabled = busy || !generated;
   copyButton.disabled = busy || !generated;
@@ -46,26 +51,46 @@ function updateUrl() {
   try {
     const compact = normalizeUuid(uuid.value);
     // Preview only: the transport guard runs when Request inquiry is pressed.
-    element('inquiry-url').textContent = inquiryUrl(base.value, compact, 'http:');
+    element('inquiry-url').textContent = inquiryUrl(INQUIRY_BASE, compact, 'http:');
     element('originalPartnerReferenceNo').value = compact;
   } catch {
-    element('inquiry-url').textContent = 'Isi endpoint dan UUID transaksi yang valid.';
+    element('inquiry-url').textContent = 'Isi UUID transaksi yang valid.';
   }
 }
 
 uuid.addEventListener('input', () => {
+  curlFallback.hidden = true;
+  curlText.value = '';
   resetPayload();
   updateUrl();
   element('inquiry-response').textContent = 'UUID berubah. Request inquiry diperlukan untuk UUID ini.';
 });
-base.addEventListener('input', () => {
-  resetPayload();
-  updateUrl();
-  element('inquiry-response').textContent = 'Endpoint berubah. Request inquiry diperlukan untuk endpoint ini.';
-});
 payloadForm.addEventListener('input', (event) => {
   event.target.setCustomValidity?.('');
   invalidate();
+});
+
+curlButton.addEventListener('click', async () => {
+  if (busy) return;
+  let command;
+  try {
+    const url = inquiryUrl(INQUIRY_BASE, uuid.value, 'http:');
+    command = `curl --request GET '${url}' --header 'X-Partner-Id: ${INQUIRY_PARTNER_ID}'`;
+  } catch (error) {
+    message(error.message, true);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(command);
+    curlFallback.hidden = true;
+    message('cURL inquiry disalin. Tidak ada request dikirim.');
+  } catch {
+    curlText.value = command;
+    curlFallback.hidden = false;
+    curlText.focus();
+    curlText.select();
+    message('Clipboard tidak tersedia. cURL dipilih; gunakan Ctrl+C / Cmd+C untuk menyalin.', true);
+  }
 });
 
 function showResponse(id, response) {
@@ -79,7 +104,7 @@ inquiryForm.addEventListener('submit', async (event) => {
   let compact;
   try {
     compact = normalizeUuid(uuid.value);
-    url = inquiryUrl(base.value, compact, location.protocol);
+    url = inquiryUrl(INQUIRY_BASE, compact, location.protocol);
   } catch (error) {
     message(error.message, true);
     return;
@@ -91,7 +116,7 @@ inquiryForm.addEventListener('submit', async (event) => {
   element('inquiry-response').textContent = 'Menunggu respons inquiry…';
   message('Request inquiry sedang berjalan.');
   try {
-    const response = await requestJson(url, { partnerId: '5e9b0de6328fc22463c0c38f7b58063c' });
+    const response = await requestJson(url, { partnerId: INQUIRY_PARTNER_ID });
     showResponse('inquiry-response', response);
     if (!response.ok) {
       message(`Inquiry HTTP ${response.status}. Respons tetap ditampilkan; field callback belum diisi.`, true);

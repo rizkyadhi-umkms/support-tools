@@ -46,18 +46,21 @@
       <form id="inquiry-form" class="card" aria-labelledby="inquiry-title">
         <h2 id="inquiry-title">1. Inquiry transaksi</h2>
         <div class="field">
-          <label for="inquiry-base">Endpoint dasar inquiry</label>
-          <input id="inquiry-base" type="url" value="http://35.240.247.180:6666/nobu/inquiry-status" required autocomplete="off" spellcheck="false" aria-describedby="endpoint-hint">
-          <span id="endpoint-hint" class="hint">Gunakan endpoint tepercaya. Dari Vercel HTTPS, inquiry juga harus HTTPS dengan sertifikat valid dan CORS untuk GET serta X-Partner-Id. Endpoint HTTP awal tidak dapat dipanggil dari halaman HTTPS.</span>
-        </div>
-        <div class="field">
           <label for="transaction-uuid">UUID transaksi</label>
           <input id="transaction-uuid" required autocomplete="off" spellcheck="false" placeholder="21c9084c-5d37-4bc5-8697-9c2a5e4e3eae" aria-describedby="uuid-hint">
           <span id="uuid-hint" class="hint">Tanda hubung dihapus pada path request; UUID juga menjadi originalPartnerReferenceNo callback.</span>
         </div>
         <p class="hint request-url">GET <code id="inquiry-url">Isi UUID untuk melihat URL request.</code></p>
         <p class="hint">X-Partner-Id: 5e9b0de6328fc22463c0c38f7b58063c</p>
-        <button id="inquiry-send" type="submit">Request inquiry</button>
+        <div class="row">
+          <button id="inquiry-send" type="submit">Request inquiry</button>
+          <button id="inquiry-copy-curl" type="button">Copy as cURL</button>
+        </div>
+        <p class="hint">Endpoint dikonfigurasi di kode. Inquiry HTTP tidak dapat dikirim dari halaman HTTPS; gunakan Copy as cURL untuk menjalankannya di terminal/Postman secara manual.</p>
+        <div id="inquiry-curl-fallback" class="field" hidden>
+          <label for="inquiry-curl-text">cURL inquiry — salin manual jika clipboard tidak tersedia</label>
+          <textarea id="inquiry-curl-text" readonly spellcheck="false" rows="4"></textarea>
+        </div>
       </form>
       <p id="payout-status" role="status">Belum ada request.</p>
       <section class="card" aria-labelledby="inquiry-response-title">
