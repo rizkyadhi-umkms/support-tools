@@ -1,4 +1,5 @@
 import { normalizeUuid, inquiryUrl, requestJson, fieldsFromInquiry, createCallbackPayload } from './payout-core.js';
+import { checkInquiryExtension, inquiryViaExtension } from './payout-extension.js';
 
 const element = (id) => document.getElementById(id);
 const inquiryForm = element('inquiry-form');
@@ -50,7 +51,7 @@ function updateUrl() {
   uuid.setCustomValidity('');
   try {
     const compact = normalizeUuid(uuid.value);
-    // Preview only: the transport guard runs when Request inquiry is pressed.
+    // Preview and cURL do not send a request; HTTP runs only in the extension.
     element('inquiry-url').textContent = inquiryUrl(INQUIRY_BASE, compact, 'http:');
     element('originalPartnerReferenceNo').value = compact;
   } catch {
@@ -100,11 +101,9 @@ function showResponse(id, response) {
 inquiryForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy) return;
-  let url;
   let compact;
   try {
     compact = normalizeUuid(uuid.value);
-    url = inquiryUrl(INQUIRY_BASE, compact, location.protocol);
   } catch (error) {
     message(error.message, true);
     return;
@@ -114,9 +113,9 @@ inquiryForm.addEventListener('submit', async (event) => {
   busy = true;
   controls();
   element('inquiry-response').textContent = 'Menunggu respons inquiry…';
-  message('Request inquiry sedang berjalan.');
+  message('Menghubungkan extension dan menjalankan inquiry.');
   try {
-    const response = await requestJson(url, { partnerId: INQUIRY_PARTNER_ID });
+    const response = await inquiryViaExtension(compact);
     showResponse('inquiry-response', response);
     if (!response.ok) {
       message(`Inquiry HTTP ${response.status}. Respons tetap ditampilkan; field callback belum diisi.`, true);
@@ -203,3 +202,17 @@ window.addEventListener('beforeunload', (event) => {
   event.returnValue = '';
 });
 controls();
+
+element('extension-check').addEventListener('click', async () => {
+  const button = element('extension-check');
+  button.disabled = true;
+  element('extension-status').textContent = 'Memeriksa koneksi extension…';
+  try {
+    const result = await checkInquiryExtension();
+    element('extension-status').textContent = `Extension inquiry v${result.version} terhubung. Tidak ada request ke endpoint.`;
+  } catch (error) {
+    element('extension-status').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});

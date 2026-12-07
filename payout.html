@@ -17,6 +17,7 @@
     dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
     dialog h1 { font-size: 1.25rem; }
     dialog pre { margin-block: 1rem; }
+    .install-button { display: inline-block; padding: .65rem .75rem; border: 1px solid var(--border); border-radius: .35rem; text-decoration: none; min-block-size: 2.75rem; }
   </style>
   <script type="module" src="payout.js"></script>
 </head>
@@ -41,8 +42,28 @@
       <header class="page-header">
         <p class="eyebrow">Payout</p>
         <h1>Nobu Inquiry Status</h1>
-        <p class="lead">Periksa status melalui UUID transaksi, lalu susun callback manual. Semua request dikirim langsung dari browser, bukan server tools. Tidak ada request otomatis atau retry.</p>
+        <p class="lead">Periksa status melalui UUID transaksi, lalu susun callback manual. Inquiry HTTP melalui extension Chrome di komputer ops; callback HTTPS tetap langsung dari halaman. Tidak ada request otomatis atau retry.</p>
       </header>
+      <section class="card" aria-labelledby="extension-title">
+        <h2 id="extension-title">Extension wajib untuk inquiry HTTP</h2>
+        <p>Pasang Nobu Inquiry Bridge di Chrome desktop sebelum Request inquiry. Extension hanya menangani GET inquiry; tidak dapat mengirim callback.</p>
+        <div class="row">
+          <a id="extension-install" class="install-button" href="downloads/nobu-inquiry-extension.zip" download>Install extension — unduh ZIP</a>
+          <button id="extension-check" type="button">Cek koneksi extension</button>
+        </div>
+        <p id="extension-status" class="hint" role="status">Belum diperiksa. Setelah memasang extension, muat ulang halaman ini.</p>
+        <details>
+          <summary>Cara install extension</summary>
+          <ol>
+            <li>Unduh ZIP, lalu ekstrak ke folder tetap. Jangan hapus folder setelah pemasangan.</li>
+            <li>Buka <code>chrome://extensions</code> di Chrome desktop, aktifkan <strong>Developer mode</strong>.</li>
+            <li>Klik <strong>Load unpacked</strong>, pilih folder <code>nobu-inquiry</code> yang berisi <code>manifest.json</code>.</li>
+            <li>Pastikan extension aktif dan izin situs diberikan. Kembali ke halaman ini, muat ulang, lalu klik <strong>Cek koneksi extension</strong>.</li>
+          </ol>
+          <p class="hint">Paket internal belum tersedia di Chrome Web Store; tombol unduh tidak memasang otomatis. Jika Developer mode diblokir kebijakan kantor, hubungi admin Chrome.</p>
+        </details>
+        <p class="hint warning">Hanya aktif di https://support-tools-nine.vercel.app/payout.html. Koneksi inquiry tetap HTTP tanpa enkripsi TLS. Gunakan jaringan tepercaya; jangan menganggap respons HTTP kebal manipulasi jaringan.</p>
+      </section>
       <form id="inquiry-form" class="card" aria-labelledby="inquiry-title">
         <h2 id="inquiry-title">1. Inquiry transaksi</h2>
         <div class="field">
@@ -56,7 +77,7 @@
           <button id="inquiry-send" type="submit">Request inquiry</button>
           <button id="inquiry-copy-curl" type="button">Copy as cURL</button>
         </div>
-        <p class="hint">Endpoint dikonfigurasi di kode. Inquiry HTTP tidak dapat dikirim dari halaman HTTPS; gunakan Copy as cURL untuk menjalankannya di terminal/Postman secara manual.</p>
+        <p class="hint">Request inquiry membutuhkan extension Chrome desktop di atas. Batas waktu 20 detik; respons maksimal 1 MiB. Copy as cURL tetap tersedia tanpa extension, untuk dijalankan manual di terminal/Postman.</p>
         <div id="inquiry-curl-fallback" class="field" hidden>
           <label for="inquiry-curl-text">cURL inquiry — salin manual jika clipboard tidak tersedia</label>
           <textarea id="inquiry-curl-text" readonly spellcheck="false" rows="4"></textarea>

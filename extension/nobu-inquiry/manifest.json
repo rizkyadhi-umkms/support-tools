@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Support Tools Nobu Inquiry",
+  "version": "1.0.0",
+  "description": "Runs the fixed Nobu inquiry request for the production Support Tools payout page.",
+  "host_permissions": ["http://35.240.247.180/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://support-tools-nine.vercel.app/payout.html",
+        "https://support-tools-nine.vercel.app/payout.html?*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

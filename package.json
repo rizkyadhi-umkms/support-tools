@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check middleware.js && node --check csv-search.js && node --check csv-worker.js && node --check csv-callback.js && node --check csv-callback-runner.js && node --check payout.js && node --check payout-core.js",
-    "test": "node --test test/*.test.js"
+    "check": "node --check middleware.js && node --check csv-search.js && node --check csv-worker.js && node --check csv-callback.js && node --check csv-callback-runner.js && node --check payout.js && node --check payout-core.js && node --check payout-extension.js && node --check extension/nobu-inquiry/background.js && node --check extension/nobu-inquiry/content.js && node --check scripts/package-inquiry-extension.js",
+    "test": "node --test test/*.test.js",
+    "package:extension": "node scripts/package-inquiry-extension.js"
   },
   "dependencies": {
     "@vercel/functions": "3.12.1"
