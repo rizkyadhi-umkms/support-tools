@@ -4,50 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Pencarian CSV · Nobu TRX Converter</title>
+  <title>Transaksi CSV · Support Tools</title>
+  <link rel="stylesheet" href="support.css">
   <style>
-    :root { color-scheme: light dark; --bg: light-dark(#f6f7f9, #111418); --surface: light-dark(#fff, #1b2027); --text: light-dark(#1b1f24, #e6e9ee); --muted: light-dark(#5b6470, #9aa4b1); --border: light-dark(#d5dae1, #333b46); --accent: light-dark(#0b5cd5, #6aa8ff); --error: light-dark(#b3261e, #ff8a80); font-family: system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem 1rem; }
-    main { max-width: 52rem; margin: auto; }
-    h1 { font-size: 1.4rem; }
-    h2 { font-size: 1.1rem; margin: 0; }
-    a { color: var(--accent); }
-    p { line-height: 1.5; }
-    .card { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); margin-block: 1rem; }
-    .field { display: grid; gap: .4rem; min-width: 0; }
-    label { font-weight: 600; }
-    input, select, button, textarea { font: inherit; padding: .65rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--bg); color: var(--text); min-width: 0; }
-    input, select, textarea { width: 100%; }
-    button { cursor: pointer; }
-    button:disabled { opacity: .55; cursor: default; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .hint { color: var(--muted); font-size: .875rem; }
-    .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
     .date-controls { display: flex; gap: .75rem; align-items: center; }
     .date-controls input { flex: 1; }
     .date-controls button { flex-shrink: 0; }
-    progress { width: 100%; accent-color: var(--accent); }
+    #progress, #callback-progress { width: 100%; accent-color: var(--accent); }
     #status[data-error] { color: var(--error); }
-    textarea { font: .875rem/1.5 ui-monospace, monospace; min-height: 30rem; resize: vertical; white-space: pre; }
-    #result-list { display: grid; gap: 1.5rem; }
-    .card { grid-template-columns: minmax(0, 1fr); }
-    #status { overflow-wrap: anywhere; }
+    #result-list textarea { min-height: 30rem; resize: vertical; white-space: pre; }
+    #result-list { display: grid; gap: 1.5rem; min-width: 0; }
+    .csv-tool .card { grid-template-columns: minmax(0, 1fr); }
+    #status, #callback-status { overflow-wrap: anywhere; }
     #callback-summary { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: .875rem/1.6 ui-monospace, monospace; }
-    #callback-status { overflow-wrap: anywhere; }
     #callback-confirm { width: auto; }
-    [hidden] { display: none !important; }
   </style>
   <script src="csv-worker.js" defer></script>
   <script src="csv-search.js" defer></script>
   <script type="module" src="csv-callback.js"></script>
 </head>
-<body>
-  <main>
-    <nav aria-label="Menu utama"><a href="index.html">← Konverter UUID / Nobu code</a></nav>
-    <h1>Pencarian transaksi CSV → JSON</h1>
-    <p>CSV dibaca lokal di browser. Pencarian tidak mengirim data ke server. Panel callback dapat mengirim JSON setiap transaksi langsung dari browser ke endpoint UMKMS setelah Start ditekan.</p>
-    <section class="card" aria-label="File transaksi">
+<body class="app-shell">
+  <a class="skip-link" href="#main-content">Lewati navigasi</a>
+  <aside class="sidebar">
+    <a class="brand" href="index.html">Support Tools<span>Internal support</span></a>
+    <nav aria-label="Navigasi tools">
+      <a class="nav-link" href="index.html">Semua tools</a>
+      <p class="nav-group">Umum</p>
+      <a class="nav-link" href="converter.html">UUID / Nobu Converter</a>
+      <p class="nav-group">Pay In</p>
+      <a class="nav-link" href="csv.html" aria-current="page">Transaksi CSV</a>
+    </nav>
+    <p class="sidebar-note">Akses terbatas untuk tim support.</p>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span>Support Tools</span><span>Pay In</span></header>
+    <main id="main-content" class="csv-tool" tabindex="-1">
+    <header class="page-header">
+      <p class="eyebrow">Pay In</p>
+      <h1>Transaksi CSV</h1>
+      <p class="lead">Cari transaksi CSV dan salin hasil JSON. CSV dibaca lokal di browser. Pencarian tidak mengirim data ke server. Panel callback dapat mengirim JSON setiap transaksi langsung dari browser ke endpoint UMKMS setelah Start ditekan.</p>
+    </header>
+    <section class="card" aria-labelledby="file-title">
+      <h2 id="file-title">1. File transaksi</h2>
       <div class="field">
         <label for="csv-file">File CSV transaksi</label>
         <input id="csv-file" type="file" accept=".csv,text/csv" aria-describedby="file-hint">
@@ -57,7 +55,8 @@
       <p id="status" role="status">Belum ada file dipilih.</p>
       <button id="cancel" type="button" hidden>Batalkan pembacaan</button>
     </section>
-    <form id="search-form" class="card">
+    <form id="search-form" class="card" aria-labelledby="search-title">
+      <h2 id="search-title">2. Cari transaksi &amp; JSON</h2>
       <div class="field">
         <label for="search-column">Cari berdasarkan kolom</label>
         <select id="search-column" name="column">
@@ -91,7 +90,7 @@
       </div>
     </section>
     <section class="card" aria-labelledby="callback-title">
-      <h2 id="callback-title">Kirim callback seluruh CSV</h2>
+      <h2 id="callback-title">3. Callback seluruh CSV</h2>
       <p class="hint">POST https://ext.umkms.com/nobu/callback/payment-in · x-partner-id: 5e9b0de6328fc22463c0c38f7b58063c. Semua baris data dikirim, termasuk duplikat; header tidak dihitung. HTTP 2xx = berhasil. Satu request per baris, tanpa retry.</p>
       <div class="field">
         <label for="callback-date-column">Kolom tanggal untuk urutan terbaru dahulu</label>
@@ -106,7 +105,7 @@
         </select>
         <span class="hint">Jam opsional (HH:mm atau HH:mm:ss). Tanggal kosong/tidak valid membatalkan persiapan sebelum ada request. Tanggal sama mengikuti urutan baris CSV. paymentDate tetap memakai input di atas.</span>
       </div>
-      <label><input id="callback-confirm" type="checkbox"> Saya memahami Start mengirim callback transaksi nyata untuk seluruh CSV, termasuk duplikat.</label>
+      <label for="callback-confirm"><input id="callback-confirm" type="checkbox"> Saya memahami Start mengirim callback transaksi nyata untuk seluruh CSV, termasuk duplikat.</label>
       <div class="row">
         <button id="callback-start" type="button" disabled>Start</button>
         <button id="callback-pause" type="button" disabled>Pause</button>
@@ -122,6 +121,7 @@
       <p class="hint">Pause dan Stop menunggu request berjalan selesai; tidak membatalkan callback yang sudah terkirim. Timeout 30 detik/network error dicatat sebagai hasil tidak pasti, tanpa retry. Jangan tutup/refresh tab saat berjalan. Durasi termasuk jeda. Antrean dan log sementara disimpan di browser (IndexedDB); unduh log sebelum mengganti file atau meninggalkan halaman. CSV gagal memuat data asli; buka sebagai teks agar nilai tidak dieksekusi sebagai formula spreadsheet.</p>
     </section>
     <p class="hint">Mapping berdasarkan nama header. Nominal, ID, referensi, dan nama disimpan sebagai string tanpa menghapus nol depan atau mengubah spasi sumber.</p>
-  </main>
+    </main>
+  </div>
 </body>
 </html>
