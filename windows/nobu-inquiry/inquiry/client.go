@@ -4,6 +4,7 @@ package inquiry
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -72,6 +73,7 @@ func NewClient() *Client {
 		DialContext:           (&net.Dialer{Timeout: Timeout}).DialContext,
 		DisableKeepAlives:     true, // No reuse-triggered transparent GET retries.
 		ResponseHeaderTimeout: Timeout,
+		TLSNextProto:          make(map[string]func(string, *tls.Conn) http.RoundTripper),
 	}
 	return &Client{http: &http.Client{
 		Transport: transport, Timeout: Timeout,

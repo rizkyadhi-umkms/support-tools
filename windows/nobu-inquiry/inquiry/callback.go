@@ -60,6 +60,11 @@ func PrepareCallback(uuid string, result Result) (*Callback, error) {
 	if json.Unmarshal(outer["stat_code"], &statCode) != nil || statCode != 200 {
 		return nil, errors.New("Callback ditolak: stat_code inquiry harus 200.")
 	}
+	if _, exists := outer["originalPartnerReferenceNo"]; exists {
+		if err := callbackReference(outer, "originalPartnerReferenceNo", normalized); err != nil {
+			return nil, err
+		}
+	}
 	data, err := callbackObject(outer["data"], "data")
 	if err != nil {
 		return nil, err
@@ -69,6 +74,11 @@ func PrepareCallback(uuid string, result Result) (*Callback, error) {
 	}
 	if _, exists := data["network_reference"]; exists {
 		if err := callbackReference(data, "network_reference", normalized); err != nil {
+			return nil, err
+		}
+	}
+	if _, exists := data["originalPartnerReferenceNo"]; exists {
+		if err := callbackReference(data, "originalPartnerReferenceNo", normalized); err != nil {
 			return nil, err
 		}
 	}
@@ -253,6 +263,7 @@ func (c *Callback) Send(ctx context.Context, client *Client) (Result, error) {
 	}
 	request.Header.Set("X-Partner-Id", callbackPartnerID)
 	request.Header.Set("Content-Type", "application/json")
+	request.GetBody = nil
 	response, err := client.http.Do(request)
 	if err != nil {
 		return Result{}, callbackError(err)

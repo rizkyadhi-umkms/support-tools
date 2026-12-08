@@ -1,11 +1,15 @@
 package inquiry
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -563,4 +567,241 @@ func TestCallbackNativeTimeoutIncludesBodyRead(t *testing.T) {
 	if _, err := callback.Send(context.Background(), client); err == nil || calls.Load() != 1 {
 		t.Fatal("body timeout retried")
 	}
+}
+
+func TestOptionalPartnerReference(t *testing.T) {
+	fixtures := []struct {
+		name    string
+		uuid    string
+		result  Result
+		network string
+		hyphen  string
+		compact string
+	}{
+		{"success", callbackTestUUID, callbackTestResult(), callbackTestNetwork, callbackTestReference, callbackTestUUID},
+		{"failed", callbackTestFailedUUID, callbackTestFailedResult(), callbackTestFailedNetwork, callbackTestFailedReference, callbackTestFailedUUID},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name+"/absent", func(t *testing.T) {
+			assertPartnerReferenceAccepted(t, fixture.uuid, fixture.result, fixture.network)
+		})
+		for _, place := range []string{"root", "data"} {
+			for _, match := range []struct{ name, raw string }{
+				{"hyphen", `"` + fixture.hyphen + `"`},
+				{"compact", `"` + fixture.compact + `"`},
+			} {
+				t.Run(fixture.name+"/"+place+"/"+match.name, func(t *testing.T) {
+					result := fixture.result
+					result.Body = insertPartnerReference(result.Body, place, match.raw)
+					if result.Body == fixture.result.Body {
+						t.Fatal("fixture mutation did not apply")
+					}
+					assertPartnerReferenceAccepted(t, fixture.uuid, result, fixture.network)
+				})
+			}
+			for _, tc := range []struct{ name, raw string }{
+				{"conflict", `"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"`},
+				{"null", "null"},
+				{"invalid", `"not-a-uuid"`},
+				{"empty", `""`},
+				{"number", "123"},
+			} {
+				t.Run(fixture.name+"/"+place+"/"+tc.name, func(t *testing.T) {
+					result := fixture.result
+					result.Body = insertPartnerReference(result.Body, place, tc.raw)
+					if result.Body == fixture.result.Body {
+						t.Fatal("fixture mutation did not apply")
+					}
+					if callback, err := PrepareCallback(fixture.uuid, result); err == nil || callback != nil {
+						t.Fatal("inconsistent originalPartnerReferenceNo accepted")
+					}
+				})
+			}
+		}
+		t.Run(fixture.name+"/both-matching", func(t *testing.T) {
+			result := fixture.result
+			result.Body = insertPartnerReference(result.Body, "root", `"`+fixture.hyphen+`"`)
+			result.Body = insertPartnerReference(result.Body, "data", `"`+fixture.compact+`"`)
+			assertPartnerReferenceAccepted(t, fixture.uuid, result, fixture.network)
+		})
+		t.Run(fixture.name+"/root-match-data-conflict", func(t *testing.T) {
+			result := fixture.result
+			result.Body = insertPartnerReference(result.Body, "root", `"`+fixture.compact+`"`)
+			result.Body = insertPartnerReference(result.Body, "data", `"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"`)
+			if callback, err := PrepareCallback(fixture.uuid, result); err == nil || callback != nil {
+				t.Fatal("conflicting data reference accepted")
+			}
+		})
+	}
+}
+
+func insertPartnerReference(body, place, raw string) string {
+	field := `"originalPartnerReferenceNo":` + raw + `,`
+	switch place {
+	case "root":
+		return strings.Replace(body, `{"stat_code":`, `{`+field+`"stat_code":`, 1)
+	case "data":
+		return strings.Replace(body, `"data":{`, `"data":{`+field, 1)
+	default:
+		return body
+	}
+}
+
+func assertPartnerReferenceAccepted(t *testing.T, uuid string, result Result, network string) {
+	t.Helper()
+	callback, err := PrepareCallback(uuid, result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want bytes.Buffer
+	if err := json.Indent(&want, []byte(network), "", "    "); err != nil {
+		t.Fatal(err)
+	}
+	if callback.Preview() != want.String() {
+		t.Fatalf("optional reference rewrote payload: %s", callback.Preview())
+	}
+}
+
+func TestCallbackPOSTNotReplayed(t *testing.T) {
+	capture, addr, stop := startCallbackReplayServer(t)
+	defer stop()
+	client := NewClient()
+	transport := client.http.Transport.(*http.Transport)
+	transport.Proxy = nil
+	transport.ForceAttemptHTTP2 = true
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+	client.http.Transport = roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		if request.GetBody != nil {
+			t.Errorf("callback POST can be rewound")
+		}
+		clone := request.Clone(request.Context())
+		url := *request.URL
+		clone.URL = &url
+		clone.URL.Scheme = "https"
+		clone.URL.Host = addr
+		return transport.RoundTrip(clone)
+	})
+	result, err := preparedCallback(t).Send(context.Background(), client)
+	if err != nil || result.StatusCode != 200 || result.Body != "ok" || capture.bodies.Load() != 1 || capture.lastBody.Load() != callbackTestNetwork {
+		t.Fatalf("callback replayed or lost: %+v %v bodies=%d body=%v", result, err, capture.bodies.Load(), capture.lastBody.Load())
+	}
+}
+
+type replayCapture struct {
+	bodies   atomic.Int32
+	lastBody atomic.Value
+}
+
+func (c *replayCapture) add(body []byte) {
+	c.lastBody.Store(string(body))
+	c.bodies.Add(1)
+}
+
+func startCallbackReplayServer(t *testing.T) (*replayCapture, string, func()) {
+	t.Helper()
+	helper := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+		Certificates: helper.TLS.Certificates,
+		NextProtos:   []string{"h2", "http/1.1"},
+	})
+	if err != nil {
+		helper.Close()
+		t.Fatal(err)
+	}
+	capture := &replayCapture{}
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go serveReplayConn(conn, capture)
+		}
+	}()
+	return capture, listener.Addr().String(), func() {
+		listener.Close()
+		helper.Close()
+	}
+}
+
+func serveReplayConn(conn net.Conn, capture *replayCapture) {
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	reader := bufio.NewReader(conn)
+	peek, err := reader.Peek(3)
+	if err != nil {
+		return
+	}
+	if string(peek) != "PRI" {
+		request, err := http.ReadRequest(reader)
+		if err != nil {
+			return
+		}
+		body, err := io.ReadAll(request.Body)
+		request.Body.Close()
+		if err != nil {
+			return
+		}
+		capture.add(body)
+		_, _ = io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+		return
+	}
+	if _, err := io.ReadFull(reader, make([]byte, len("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"))); err != nil {
+		return
+	}
+	writer := bufio.NewWriter(conn)
+	if err := writeReplayFrame(writer, 0x4, 0, 0, nil); err != nil {
+		return
+	}
+	writer.Flush()
+	for {
+		var hdr [9]byte
+		if _, err := io.ReadFull(reader, hdr[:]); err != nil {
+			return
+		}
+		length := int(hdr[0])<<16 | int(hdr[1])<<8 | int(hdr[2])
+		typ, flags := hdr[3], hdr[4]
+		streamID := binary.BigEndian.Uint32(hdr[5:]) & 0x7fffffff
+		payload := make([]byte, length)
+		if _, err := io.ReadFull(reader, payload); err != nil {
+			return
+		}
+		switch typ {
+		case 0x4:
+			if flags&0x1 == 0 {
+				_ = writeReplayFrame(writer, 0x4, 0x1, 0, nil)
+				writer.Flush()
+			}
+		case 0x0:
+			if flags&0x1 == 0 {
+				continue
+			}
+			capture.add(payload)
+			if capture.bodies.Load() == 1 {
+				var code [4]byte
+				binary.BigEndian.PutUint32(code[:], 0x7)
+				_ = writeReplayFrame(writer, 0x3, 0, streamID, code[:])
+				writer.Flush()
+				continue
+			}
+			_ = writeReplayFrame(writer, 0x1, 0x4|0x1, streamID, []byte{0x88})
+			writer.Flush()
+			return
+		}
+	}
+}
+
+func writeReplayFrame(w io.Writer, typ, flags byte, streamID uint32, payload []byte) error {
+	var hdr [9]byte
+	hdr[0] = byte(len(payload) >> 16)
+	hdr[1] = byte(len(payload) >> 8)
+	hdr[2] = byte(len(payload))
+	hdr[3] = typ
+	hdr[4] = flags
+	binary.BigEndian.PutUint32(hdr[5:], streamID)
+	if _, err := w.Write(hdr[:]); err != nil {
+		return err
+	}
+	_, err := w.Write(payload)
+	return err
 }
