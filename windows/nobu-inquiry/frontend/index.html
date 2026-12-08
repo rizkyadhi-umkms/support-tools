@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Nobu Inquiry</title>
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header id="titlebar" class="titlebar">
+    <div class="app-identity"><span class="app-mark" aria-hidden="true">N</span><span>Nobu Inquiry</span><span class="titlebar-divider" aria-hidden="true"></span><span class="titlebar-caption">Transaction workspace</span></div>
+    <div class="window-controls" aria-label="Kontrol jendela">
+      <button id="minimiseButton" class="window-button" type="button" aria-label="Minimalkan" title="Minimalkan" disabled><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6.5h10"/></svg></button>
+      <button id="maximiseButton" class="window-button" type="button" aria-label="Maksimalkan atau pulihkan" title="Maksimalkan / pulihkan" disabled><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9"/></svg></button>
+      <button id="closeButton" class="window-button window-close" type="button" aria-label="Tutup" title="Tutup" disabled><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg></button>
+    </div>
+  </header>
+
+  <main class="application">
+    <section class="request-section" aria-labelledby="workspaceHeading">
+      <div class="section-heading"><div class="heading-group"><h1 id="workspaceHeading">Inquiry transaksi</h1><span class="section-tag">MANUAL WORKSPACE</span></div><span id="environmentBadge" class="environment-badge" data-tone="pending"><span class="status-dot" aria-hidden="true"></span>Memuat desktop</span></div>
+      <form id="inquiryForm" novalidate>
+        <div class="input-row">
+          <label for="uuidInput">UUID transaksi</label>
+          <div class="uuid-field"><input id="uuidInput" name="uuid" type="text" placeholder="Masukkan UUID transaksi" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="uuidHelp uuidError" data-context="uuid" disabled><button id="uuidMenuButton" class="input-menu-button" type="button" aria-label="Edit UUID" aria-haspopup="menu" aria-controls="uuidMenu" aria-expanded="false" title="Edit UUID" disabled>···</button></div>
+          <button id="requestButton" class="button button-primary" type="submit" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4"/></svg><span id="requestButtonLabel">Request inquiry</span></button>
+          <button id="copyCurlButton" class="button" type="button" disabled>Copy cURL</button>
+          <button id="resetButton" class="button button-quiet" type="button" disabled>Reset</button>
+        </div>
+        <div class="input-help"><span id="uuidHelp">UUID standar atau 32 karakter heksadesimal · Enter untuk inquiry</span><span id="uuidError" class="validation-error" hidden></span></div>
+      </form>
+      <div class="url-row"><span class="method-label">GET</span><code id="urlPreview" class="url-preview" tabindex="0" data-context="url" aria-label="URL inquiry">URL tampil setelah UUID valid</code><button id="copyUrlButton" class="icon-button" type="button" title="Copy URL" aria-label="Copy URL inquiry" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5v-3h-8v8h3"/></svg></button></div>
+      <div class="transport-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 2 6 11H2L8 2Z"/><path d="M8 6v3m0 1.5v1"/></svg><span>Inquiry menggunakan HTTP tanpa enkripsi. Pastikan berada di jaringan tepercaya.</span></div>
+    </section>
+
+    <div class="work-area">
+      <div class="inquiry-grid">
+        <section class="panel" aria-labelledby="inquiryHeading">
+          <header class="panel-header"><div class="panel-heading"><span class="step-number">01</span><h2 id="inquiryHeading">Respons inquiry</h2><span id="inquiryHttp" class="http-badge" hidden></span></div><button id="copyResponseButton" class="button button-small" type="button" disabled>Copy response</button></header>
+          <div class="panel-body"><pre id="inquiryResponse" class="data-view" tabindex="0" data-context="inquiry" aria-label="Log respons inquiry" hidden></pre><div id="inquiryEmpty" class="empty-state"><span class="empty-symbol" aria-hidden="true">↳</span><strong>Belum ada respons</strong><span>Masukkan UUID, lalu jalankan inquiry.</span></div></div>
+          <footer class="panel-footer"><span id="inquiryMeta">Respons HTTP lengkap ditampilkan di sini.</span><span class="mono-label">READ ONLY</span></footer>
+        </section>
+
+        <section class="panel" aria-labelledby="payloadHeading">
+          <header class="panel-header"><div class="panel-heading"><span class="step-number">02</span><h2 id="payloadHeading">Payload callback</h2><span class="format-label">JSON</span></div><button id="copyPayloadButton" class="button button-small" type="button" disabled>Copy payload</button></header>
+          <div class="panel-body"><pre id="callbackPayload" class="data-view" tabindex="0" data-context="payload" aria-label="Payload callback persis yang akan dikirim" hidden></pre><div id="payloadEmpty" class="empty-state"><span class="empty-symbol empty-braces" aria-hidden="true">{ }</span><strong>Menunggu hasil inquiry</strong><span>Payload disiapkan oleh aplikasi, tidak dapat diedit.</span></div></div>
+          <footer class="panel-footer"><span>Payload persis yang akan dikirim · tidak dapat diedit</span><span class="mono-label">READ ONLY</span></footer>
+        </section>
+      </div>
+
+      <section class="panel callback-panel" aria-labelledby="callbackHeading">
+        <header class="panel-header callback-header"><div class="panel-heading"><span class="step-number">03</span><h2 id="callbackHeading">Callback</h2><span id="callbackHttp" class="http-badge" hidden></span></div><div class="callback-actions"><button id="copyCallbackResponseButton" class="button button-small" type="button" disabled>Copy response</button><button id="sendCallbackButton" class="button button-primary" type="button" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2 3 12 5-12 5 2-5-2-5Zm2 5h10"/></svg><span id="sendCallbackLabel">Kirim callback…</span></button></div></header>
+        <div class="callback-gate"><span id="gateBadge" class="gate-badge" data-tone="neutral"><span class="status-dot" aria-hidden="true"></span><span id="gateLabel">Terkunci</span></span><span id="gateMessage">Jalankan inquiry baru untuk menyiapkan callback.</span></div>
+        <div class="panel-body callback-body"><pre id="callbackResponse" class="data-view" tabindex="0" data-context="callback" aria-label="Log respons callback" hidden></pre><div id="callbackEmpty" class="callback-empty">Belum ada callback dikirim.</div></div>
+        <footer class="panel-footer financial-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 2 6 11H2L8 2Z"/><path d="M8 6v3m0 1.5v1"/></svg><span>Callback berdampak pada transaksi finansial. Pengiriman memerlukan konfirmasi native; No adalah pilihan awal.</span></footer>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar"><div id="operationStatus" class="operation-status" role="status" aria-live="polite" data-tone="pending"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Memuat aplikasi…</span></div><span id="clipboardStatus" class="clipboard-status" role="status" aria-live="polite"></span><span class="statusbar-note">HTTP ≠ status akhir transaksi</span></footer>
+
+  <span id="uuidMenuAnchor" class="menu-anchor" aria-hidden="true"></span>
+  <div id="uuidMenu" class="context-menu" popover="auto" hidden><div focusgroup="menu nomemory" aria-label="Edit UUID"><button type="button" data-menu-action="cut">Potong<span aria-hidden="true">Ctrl+X</span></button><button type="button" data-menu-action="selection">Salin<span aria-hidden="true">Ctrl+C</span></button><button type="button" data-menu-action="paste">Tempel<span aria-hidden="true">Ctrl+V</span></button><hr aria-hidden="true"><button type="button" data-menu-action="all">Pilih semua<span aria-hidden="true">Ctrl+A</span></button></div></div>
+  <span id="inquiryMenuAnchor" class="menu-anchor" aria-hidden="true"></span>
+  <div id="inquiryMenu" class="context-menu" popover="auto" hidden><div focusgroup="menu nomemory" aria-label="Respons inquiry"><button type="button" data-menu-action="selection">Salin pilihan</button><button type="button" data-menu-action="copy">Salin respons inquiry</button><hr aria-hidden="true"><button type="button" data-menu-action="all">Pilih semua</button></div></div>
+  <span id="payloadMenuAnchor" class="menu-anchor" aria-hidden="true"></span>
+  <div id="payloadMenu" class="context-menu" popover="auto" hidden><div focusgroup="menu nomemory" aria-label="Payload callback"><button type="button" data-menu-action="selection">Salin pilihan</button><button type="button" data-menu-action="copy">Salin payload</button><hr aria-hidden="true"><button type="button" data-menu-action="all">Pilih semua</button></div></div>
+  <span id="callbackMenuAnchor" class="menu-anchor" aria-hidden="true"></span>
+  <div id="callbackMenu" class="context-menu" popover="auto" hidden><div focusgroup="menu nomemory" aria-label="Respons callback"><button type="button" data-menu-action="selection">Salin pilihan</button><button type="button" data-menu-action="copy">Salin respons callback</button><hr aria-hidden="true"><button type="button" data-menu-action="all">Pilih semua</button></div></div>
+  <span id="urlMenuAnchor" class="menu-anchor" aria-hidden="true"></span>
+  <div id="urlMenu" class="context-menu" popover="auto" hidden><div focusgroup="menu nomemory" aria-label="URL inquiry"><button type="button" data-menu-action="selection">Salin pilihan</button><button type="button" data-menu-action="copy">Salin URL</button><hr aria-hidden="true"><button type="button" data-menu-action="all">Pilih semua</button></div></div>
+</body>
+</html>

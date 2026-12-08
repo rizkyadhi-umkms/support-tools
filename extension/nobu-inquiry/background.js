@@ -70,7 +70,8 @@ async function inquire(uuid, tabId) {
   try {
     const result = await Promise.race([
       (async () => {
-        const response = await fetch(`${INQUIRY_BASE}${uuid}`, {
+        const canonical = `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-${uuid.slice(12, 16)}-${uuid.slice(16, 20)}-${uuid.slice(20)}`;
+        const response = await fetch(`${INQUIRY_BASE}${canonical}`, {
           method: 'GET',
           headers: { 'X-Partner-Id': PARTNER_ID },
           credentials: 'omit',

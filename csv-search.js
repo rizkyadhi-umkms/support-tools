@@ -63,6 +63,19 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Copy JSON';
+      const callbackButton = document.createElement('button');
+      callbackButton.type = 'button';
+      callbackButton.textContent = 'Request callback';
+      callbackButton.dataset.callbackRecord = String(result.record);
+      const callbackFeedback = document.createElement('span');
+      callbackFeedback.className = 'hint single-callback-feedback';
+      callbackFeedback.setAttribute('role', 'status');
+      callbackButton.addEventListener('click', () => {
+        if (callbackButton.disabled) return;
+        document.dispatchEvent(new CustomEvent('csv-single-callback', {
+          detail: { record: result.record, transaction: result.transaction, feedback: callbackFeedback },
+        }));
+      });
       const feedback = document.createElement('span');
       feedback.className = 'hint';
       feedback.setAttribute('role', 'status');
@@ -76,11 +89,15 @@
           feedback.textContent = 'Clipboard tidak tersedia. JSON dipilih; gunakan Ctrl+C / Cmd+C.';
         }
       });
-      container.append(label, output, button, feedback);
+      const actions = document.createElement('div');
+      actions.className = 'row';
+      actions.append(button, callbackButton);
+      container.append(label, output, actions, feedback, callbackFeedback);
       list.append(container);
     }
     previous.disabled = data.offset === 0;
     next.disabled = data.offset + data.results.length >= data.matched;
+    document.dispatchEvent(new Event('csv-results-rendered'));
   }
 
   function run(request) {

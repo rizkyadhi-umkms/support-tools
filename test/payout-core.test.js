@@ -78,12 +78,16 @@ test('UUID normalization accepts both forms, casing, and surrounding whitespace'
   }
 });
 
-test('inquiry URL appends normalized UUID without duplicate trailing slashes', () => {
-  assert.equal(inquiryUrl(`${BASE}///`, UUID), `${BASE}/${COMPACT}`);
-  assert.equal(inquiryUrl('https://example.test', COMPACT), `https://example.test/${COMPACT}`);
+test('inquiry URL uses canonical hyphenated UUID for compact and dashed input', () => {
+  const canonical = UUID.toLowerCase();
+  assert.equal(inquiryUrl(`${BASE}///`, UUID), `${BASE}/${canonical}`);
+  assert.equal(inquiryUrl('https://example.test', COMPACT), `https://example.test/${canonical}`);
   assert.equal(inquiryUrl('http://example.test:6666/nobu/inquiry-status/', UUID, 'http:'),
-    `http://example.test:6666/nobu/inquiry-status/${COMPACT}`);
-  assert.equal(inquiryUrl('https://example.test/nobu/inquiry-status', UUID, 'http:'), `${BASE}/${COMPACT}`);
+    `http://example.test:6666/nobu/inquiry-status/${canonical}`);
+  assert.equal(inquiryUrl('https://example.test/nobu/inquiry-status', UUID, 'http:'), `${BASE}/${canonical}`);
+  for (const input of ['c310ef5bfedc4932a738d80c2c6c5047', 'C310EF5B-FEDC-4932-A738-D80C2C6C5047']) {
+    assert.equal(inquiryUrl(BASE, input), `${BASE}/c310ef5b-fedc-4932-a738-d80c2c6c5047`);
+  }
 });
 
 test('inquiry URL rejects malformed URLs, credentials, query, and fragments', () => {

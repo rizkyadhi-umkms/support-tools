@@ -1,0 +1,10 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "NobuInquiry",
+  "outputfilename": "NobuInquiry",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "author": {"name": "Support Tools"},
+  "info": {"productName": "Nobu Inquiry Status", "productVersion": "1.1.0", "comments": "Inquiry native Go dan callback manual terkonfirmasi"}
+}
