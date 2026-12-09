@@ -177,7 +177,7 @@ test('worker makes exactly one fixed GET and preserves parsed JSON, including no
     assert.equal(request.responses.length, 1);
     assert.equal(instance.calls.length, 1);
     const { url, options } = instance.calls[0];
-    assert.equal(url, `http://35.240.247.180:6666/nobu/inquiry-status/${UUID}`);
+    assert.equal(url, 'http://35.240.247.180:6666/nobu/inquiry-status/a12b3456-7890-abcd-ef12-34567890abcd');
     assert.deepEqual(plain({ ...options, signal: undefined }), {
       method: 'GET', headers: { 'X-Partner-Id': '5e9b0de6328fc22463c0c38f7b58063c' },
       credentials: 'omit', redirect: 'error', cache: 'no-store',
@@ -187,6 +187,13 @@ test('worker makes exactly one fixed GET and preserves parsed JSON, including no
     assert.equal(instance.timers.size, 0);
     assert.deepEqual(instance.cleared, [1]);
   }
+});
+
+test('worker formats the reported compact UUID with hyphens in the actual request path', async () => {
+  const instance = worker(async () => new Response('{}', { status: 200 }));
+  await instance.dispatch({ type: 'inquiry', uuid: 'c310ef5bfedc4932a738d80c2c6c5047' }).result;
+  assert.equal(instance.calls[0].url,
+    'http://35.240.247.180:6666/nobu/inquiry-status/c310ef5b-fedc-4932-a738-d80c2c6c5047');
 });
 
 test('worker preserves non-JSON HTTP errors, JSON primitives and empty responses', async () => {

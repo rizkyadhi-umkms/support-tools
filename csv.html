@@ -18,6 +18,12 @@
     #status, #callback-status { overflow-wrap: anywhere; }
     #callback-summary { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: .875rem/1.6 ui-monospace, monospace; }
     #callback-confirm { width: auto; }
+    .single-callback-feedback { white-space: pre-wrap; overflow-wrap: anywhere; }
+    dialog { inline-size: min(42rem, calc(100% - 2rem)); max-block-size: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--text); background: var(--surface); }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
+    dialog h1 { font-size: 1.25rem; }
+    dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   </style>
   <script src="csv-worker.js" defer></script>
   <script src="csv-search.js" defer></script>
@@ -44,7 +50,7 @@
     <header class="page-header">
       <p class="eyebrow">Pay In</p>
       <h1>Transaksi CSV</h1>
-      <p class="lead">Cari transaksi CSV dan salin hasil JSON. CSV dibaca lokal di browser. Pencarian tidak mengirim data ke server. Panel callback dapat mengirim JSON setiap transaksi langsung dari browser ke endpoint UMKMS setelah Start ditekan.</p>
+      <p class="lead">Cari transaksi CSV, salin JSON, atau request callback tunggal dari hasil pencarian. CSV dibaca lokal di browser; pencarian tidak mengirim data ke server. Callback dikirim setelah konfirmasi tombol terkait.</p>
     </header>
     <section class="card" aria-labelledby="file-title">
       <h2 id="file-title">1. File transaksi</h2>
@@ -81,7 +87,9 @@
         <span class="hint" id="date-hint">Terisi waktu lokal saat halaman dimuat. Klik Saat ini untuk memperbarui. Nilai yang dipilih berlaku untuk semua hasil, bukan kolom Tanggal CSV. Format keluaran: YYYY-MM-DD HH:mm:ss, tanpa konversi zona waktu.</span>
       </div>
       <button id="search-button" type="submit" disabled>Cari transaksi</button>
+      <p class="hint">Setiap hasil menyediakan Request callback untuk satu transaksi dengan JSON yang ditampilkan. Periksa paymentDate dan referensinya sebelum konfirmasi. Tidak ada retry otomatis; hasil HTTP bukan bukti status bisnis final.</p>
     </form>
+    <p id="single-callback-status" class="single-callback-feedback" role="status" aria-live="polite"></p>
     <section id="results" class="card" aria-labelledby="results-title" hidden>
       <h2 id="results-title">Hasil pencarian</h2>
       <p id="result-summary" role="status"></p>
@@ -122,6 +130,17 @@
       </div>
       <p class="hint">Pause dan Stop menunggu request berjalan selesai; tidak membatalkan callback yang sudah terkirim. Timeout 30 detik/network error dicatat sebagai hasil tidak pasti, tanpa retry. Jangan tutup/refresh tab saat berjalan. Durasi termasuk jeda. Antrean dan log sementara disimpan di browser (IndexedDB); unduh log sebelum mengganti file atau meninggalkan halaman. CSV gagal memuat data asli; buka sebagai teks agar nilai tidak dieksekusi sebagai formula spreadsheet.</p>
     </section>
+    <dialog id="single-callback-confirm" aria-labelledby="single-callback-title" aria-describedby="single-callback-warning">
+      <h1 id="single-callback-title">Kirim callback transaksi ini?</h1>
+      <p id="single-callback-warning">Callback ini mengubah transaksi nyata. Hanya satu transaksi yang dikirim, bukan seluruh CSV. Pastikan belum pernah dikirim; callback tunggal tidak menghapus transaksi dari antrean batch.</p>
+      <p>POST https://ext.umkms.com/nobu/callback/payment-in</p>
+      <pre id="single-callback-preview"></pre>
+      <p class="hint">Satu percobaan, tanpa retry. Timeout/network error berarti hasil belum diketahui; periksa status sebelum memutuskan pengiriman ulang.</p>
+      <form method="dialog" class="row">
+        <button value="cancel" autofocus>Batal</button>
+        <button value="send">Kirim callback transaksi ini</button>
+      </form>
+    </dialog>
     <p class="hint">Mapping berdasarkan nama header. Nominal, ID, referensi, dan nama disimpan sebagai string tanpa menghapus nol depan atau mengubah spasi sumber.</p>
     </main>
   </div>

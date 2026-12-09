@@ -1,0 +1,72 @@
+NOBU INQUIRY STATUS - WINDOWS x64
+
+PENGGUNAAN
+1. Ekstrak seluruh ZIP ke folder lokal.
+2. Jalankan NobuInquiry.exe pada Windows 10/11 64-bit (Intel/AMD x64).
+3. Masukkan UUID transaksi. Format dengan atau tanpa tanda hubung diterima.
+4. Periksa preview URL, lalu klik Request inquiry.
+5. Respons menampilkan HTTP status dan isi respons. Copy respons untuk menyalin.
+   Copy as cURL menyediakan perintah untuk Command Prompt (cmd.exe).
+6. Jika inquiry HTTP 200 dan data network menunjukkan 00/Success atau 06/Failed,
+   payload callback terisi dari data.network_data apa adanya. Periksa nominal,
+   UUID, status, rekening dan referensi yang tersedia.
+7. Salin JSON bila diperlukan. Klik Kirim callback, lalu konfirmasi Yes hanya
+   setelah verifikasi. Untuk 06/Failed, ada popup tambahan: pastikan sudah double
+   check dengan CS Nobu dan transaksi benar-benar gagal. Konfirmasi pengiriman
+   biasa tetap muncul sesudahnya. No pada salah satu popup tidak mengirim callback.
+8. Respons inquiry tetap terlihat; respons callback ditampilkan terpisah.
+9. Reset atau perubahan UUID menghapus payload. Setelah callback dikirim,
+   termasuk gagal/timeout, wajib inquiry baru yang lolos validasi sebelum kirim ulang.
+
+Aplikasi Wails menggunakan backend Go native dan tampilan WebView2. Tidak
+membutuhkan Chrome, extension, atau .NET. Windows perlu Microsoft Edge WebView2
+Evergreen Runtime. Jika belum terpasang, aplikasi menawarkan membuka halaman
+unduhan resmi Microsoft; hubungi IT jika pemasangan dibatasi. Runtime bukan
+browser untuk request: GET/POST tetap dikirim oleh Go, bukan fetch WebView.
+Tidak ada request saat aplikasi dibuka, mengetik UUID, atau menyalin cURL.
+Titlebar dapat diseret; tombol kanan atas untuk minimize, maximize/restore, tutup.
+Label/toolbar tidak dapat dipilih seperti halaman web; UUID dan panel data dapat
+dipilih/disalin. Klik kanan pada UUID/log membuka menu konteks aplikasi. Panel
+data memiliki scroll sendiri; tidak ada scrollbar halaman. Konfirmasi callback
+tetap dialog native Windows dengan No sebagai aksi awal.
+GET inquiry wajib dilakukan sebelum callback. Callback hanya aktif jika HTTP 200,
+stat_code 200, responseCode 2003600, dan pasangan latestTransactionStatus/deskripsi
+00/Success atau 06/Failed. Pending/status lain ditolak. UUID pada respons harus
+cocok; status/is_paid jika tersedia harus konsisten (success/true atau failed/false).
+Field rekening/referensi tambahan tetap wajib untuk Success; Failed dapat memakai
+payload minimal seperti respons Nobu. Tidak ada field yang ditambahkan/diganti.
+Payload memakai data.network_data apa adanya, termasuk amount.value dan field
+bank/rekening yang disamarkan. Tidak mengambil data.amount atau mengisi default.
+Tidak ada perubahan Pending menjadi Success otomatis atau edit payload manual.
+Tidak ada retry otomatis. Hanya satu request aktif, batas waktu 20 detik.
+Respons maksimal 1 MiB; respons lebih besar ditolak, tidak dipotong diam-diam.
+Respons HTTP error/non-JSON tetap ditampilkan. Respons JSON dirapikan tanpa
+mengubah nilai. HTTP 200 callback bukan bukti status bisnis final: baca responsnya.
+Timeout/network error callback berarti hasil belum diketahui; periksa status
+transaksi sebelum memutuskan untuk mengirim ulang, jangan langsung mengulang.
+
+JARINGAN DAN KEAMANAN
+Endpoint tetap: http://35.240.247.180:6666/nobu/inquiry-status/{UUID-dengan-hyphen}
+URL request dan cURL selalu memakai UUID 8-4-4-4-12, misalnya:
+http://35.240.247.180:6666/nobu/inquiry-status/c310ef5b-fedc-4932-a738-d80c2c6c5047
+Callback tetap: POST https://ext.umkms.com/nobu/callback/payment-out
+Callback mengubah sistem pembayaran nyata; selalu perlu konfirmasi operator.
+Jaringan/VPN dan firewall harus mengizinkan akses ke endpoint tersebut.
+Proxy HTTP_PROXY/HTTPS_PROXY/NO_PROXY dari environment digunakan jika tersedia;
+proxy browser/Windows tidak otomatis disalin ke aplikasi.
+HTTP tidak terenkripsi. Gunakan jaringan tepercaya; respons bisa dimanipulasi
+pihak di jalur jaringan. UUID/respons tidak sengaja ditulis ke file atau telemetry.
+WebView2 membuat profil/cache runtime di folder data aplikasi Windows. Aplikasi
+tidak memakai localStorage/riwayat transaksi dan tidak memiliki updater. Salinan
+clipboard dapat dibaca aplikasi lain.
+Binary belum ditandatangani. Windows SmartScreen/antivirus dapat memberi
+peringatan. Minta persetujuan tim IT dan verifikasi asal serta SHA-256 paket;
+jangan menonaktifkan perlindungan Windows secara menyeluruh.
+
+BUILD DARI SOURCE
+Diperlukan Go 1.25+ dan PowerShell. Dari folder source:
+  powershell -ExecutionPolicy Bypass -File .\build.ps1
+Script menguji klien dengan transport mock/localhost saja, membuat resource
+manifest, lalu menghasilkan dist/nobu-inquiry-windows-x64.zip beserta SHA-256.
+Download dependency build memerlukan internet; aplikasi hasil build tidak
+memerlukan Go. Wails v2.11.0; resource github.com/akavel/rsrc v0.10.2 (MIT).

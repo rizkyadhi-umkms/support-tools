@@ -2,3 +2,5 @@ node_modules/
 .vercel/
 .env
 .env.*
+windows/nobu-inquiry/dist/
+windows/nobu-inquiry/rsrc_windows_*.syso

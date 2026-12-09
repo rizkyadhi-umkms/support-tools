@@ -1,4 +1,4 @@
-import { CallbackRunner } from './csv-callback-runner.js';
+import { CallbackRunner, defaultBrowserSend } from './csv-callback-runner.js';
 
 const element = (id) => document.getElementById(id);
 const start = element('callback-start');
@@ -29,13 +29,20 @@ let snapshot;
 let cleanup = Promise.resolve();
 let generation = 0;
 let runConfig;
+const singleDialog = element('single-callback-confirm');
+const singlePreview = element('single-callback-preview');
+const singleStatus = element('single-callback-status');
+const attemptedRecords = new Set();
+const singleOutcomes = new Map();
+let singleSelection;
+let singleBusy = false;
 
 function active() {
   return preparing || (runner && !['stopped', 'completed', 'error'].includes(runner.snapshot().state));
 }
 
 function controls() {
-  const busy = active();
+  const busy = active() || singleBusy;
   fileInput.disabled = Boolean(busy || exporting);
   date.disabled = Boolean(busy);
   element('payment-date-now').disabled = Boolean(busy);
@@ -45,9 +52,15 @@ function controls() {
   start.disabled = !file || !confirm.checked || Boolean(busy) || finished || exporting;
   pause.disabled = !runner || !['running', 'pausing', 'paused'].includes(runner.snapshot().state);
   pause.textContent = runner && ['paused', 'pausing'].includes(runner.snapshot().state) ? 'Lanjutkan' : 'Pause';
-  stop.disabled = !busy || runner?.snapshot().state === 'stopping';
+  stop.disabled = !active() || runner?.snapshot().state === 'stopping';
   logButton.disabled = !database || !finished || exporting;
   failedButton.disabled = logButton.disabled || !snapshot?.failed;
+  element('search-form').inert = singleBusy;
+  for (const button of document.querySelectorAll('[data-callback-record]')) {
+    button.disabled = !file || Boolean(busy) || attemptedRecords.has(Number(button.dataset.callbackRecord));
+    const outcome = singleOutcomes.get(Number(button.dataset.callbackRecord));
+    if (outcome) button.closest('article').querySelector('.single-callback-feedback').textContent = outcome;
+  }
 }
 
 function draw(value) {
@@ -89,6 +102,11 @@ function dispose() {
 }
 
 fileInput.addEventListener('change', () => {
+  singleSelection = undefined;
+  if (singleDialog.open) singleDialog.close();
+  attemptedRecords.clear();
+  singleOutcomes.clear();
+  singleStatus.textContent = '';
   generation++;
   file = undefined;
   runner = undefined;
@@ -116,6 +134,40 @@ document.addEventListener('csv-ready', ({ detail }) => {
   controls();
 });
 confirm.addEventListener('change', controls);
+
+document.addEventListener('csv-results-rendered', controls);
+document.addEventListener('csv-single-callback', ({ detail }) => {
+  if (!file || singleBusy || active() || singleDialog.open || attemptedRecords.has(detail.record)) return;
+  singleSelection = { ...detail, file };
+  singlePreview.textContent = `Record data ${detail.record}\n\n${JSON.stringify(singleSelection.transaction, null, 4)}`;
+  singleDialog.returnValue = '';
+  singleDialog.showModal();
+});
+singleDialog.addEventListener('close', async () => {
+  const accepted = singleDialog.returnValue === 'send';
+  singleDialog.returnValue = '';
+  const selected = singleSelection;
+  singleSelection = undefined;
+  if (!accepted || !selected || selected.file !== file || singleBusy || active() || attemptedRecords.has(selected.record)) return;
+  singleBusy = true;
+  attemptedRecords.add(selected.record);
+  const show = (text) => {
+    singleStatus.textContent = `Record data ${selected.record}: ${text}`;
+    selected.feedback.textContent = text;
+    singleOutcomes.set(selected.record, text);
+  };
+  show('Mengirim callback tunggal… Jangan tutup/refresh tab.');
+  controls();
+  try {
+    const response = await defaultBrowserSend(selected.transaction);
+    show(`HTTP ${response.status} · ${response.status >= 200 && response.status < 300 ? 'request diterima' : 'request gagal'}. Status HTTP bukan bukti status bisnis final. Satu percobaan selesai; tidak ada retry otomatis.`);
+  } catch (error) {
+    show(`Hasil callback belum diketahui: ${error.message}. Periksa status transaksi sebelum memutuskan pengiriman ulang; tidak ada retry otomatis.`);
+  } finally {
+    singleBusy = false;
+    controls();
+  }
+});
 
 function saveOutcome(outcome) {
   return new Promise((resolve, reject) => {
@@ -266,7 +318,7 @@ async function exportFile(kind) {
 logButton.addEventListener('click', () => exportFile('json'));
 failedButton.addEventListener('click', () => exportFile('csv'));
 window.addEventListener('beforeunload', (event) => {
-  if (!active()) return;
+  if (!active() && !singleBusy) return;
   event.preventDefault();
   event.returnValue = '';
 });

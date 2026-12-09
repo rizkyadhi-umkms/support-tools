@@ -29,7 +29,8 @@ export function inquiryUrl(base, uuid, pageProtocol = 'https:') {
   if (pageProtocol === 'https:' && url.protocol === 'http:') {
     throw new Error('Mixed content: halaman HTTPS tidak dapat mengirim inquiry ke endpoint HTTP. Gunakan URL inquiry HTTPS atau buka alat melalui HTTP. Tidak ada permintaan yang dikirim.');
   }
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/${compact}`;
+  const canonical = `${compact.slice(0, 8)}-${compact.slice(8, 12)}-${compact.slice(12, 16)}-${compact.slice(16, 20)}-${compact.slice(20)}`;
+  url.pathname = `${url.pathname.replace(/\/+$/, '')}/${canonical}`;
   return url.href;
 }
 
